@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "firstcall-engine"
+version = "0.1.0"
+description = "FirstCall — local CSV→ranked-leads engine + research dossier CLI for Meta lead-gen exports"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "FirstCall" }]
+keywords = ["leads", "meta-ads", "csv", "sales", "research"]
+dependencies = []  # required path is stdlib-only — reinforces the "your data stays local" pitch
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+firstcall = "firstcall_engine.cli:main"
+
+[tool.setuptools]
+packages = ["firstcall_engine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: live network test (skipped when offline / by default)"]

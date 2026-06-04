@@ -1,0 +1,1531 @@
+<!doctype html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "FirstCall — Lead Priority & Call Tracker",
+  "schemaVersion": 1,
+  "description": "Turn a Meta (Facebook/Instagram) lead-gen CSV into a ranked call list. Scores every lead A–F, flags junk, and gives click-to-call / click-to-WhatsApp with a screened-call opener. Runs entirely in the browser — your data never leaves your machine."
+}
+</script>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; frame-src https://tally.so; base-uri 'none'; form-action 'none'">
+<title>FirstCall — Know which leads to call first</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231a7f4b'/%3E%3Cpath d='M23 14c-2.5 0-4.5 2-4.5 4.5C18.5 34 30 45.5 45.5 45.5c2.5 0 4.5-2 4.5-4.5v-6.2c0-1-.7-1.9-1.7-2.1l-7.3-1.6c-1-.2-2 .3-2.4 1.2l-1.6 3.4c-5-2.4-9.1-6.5-11.5-11.5l3.4-1.6c.9-.4 1.4-1.4 1.2-2.4l-1.6-7.3C30 14.7 29.1 14 28.2 14H23z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #1a1a1a;
+    background: #fafaf7;
+  }
+  header { padding: 22px 28px 14px; border-bottom: 1px solid #e5e2d8; background: #fff; }
+  header h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  header p { margin: 0; color: #5a5a52; font-size: 13px; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 12px 28px; background: #fff; border-bottom: 1px solid #ece9df;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .toolbar label { font-size: 12.5px; color: #555; }
+  .toolbar select, .toolbar button, .toolbar input[type="text"] {
+    font: inherit; padding: 5px 10px; border: 1px solid #d2cebe; border-radius: 6px; background: #fff;
+  }
+  .toolbar button { cursor: pointer; }
+  .toolbar button.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .toolbar button.primary:hover { background: #333; }
+  .toolbar .spacer { flex: 1; }
+  .summary { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 28px 0; }
+  .stat {
+    background: #fff; border: 1px solid #ece9df; border-radius: 8px;
+    padding: 8px 12px; min-width: 84px; display: flex; flex-direction: column;
+  }
+  .stat span { font-size: 10.5px; color: #777; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat b { font-size: 17px; font-weight: 600; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 14px;
+    margin: 14px 28px 0; padding: 10px 14px;
+    background: #fff; border: 1px solid #ece9df; border-radius: 8px; font-size: 12.5px;
+  }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; }
+  .p-a { background: #d8f0d6; color: #1d5b1d; }
+  .p-b { background: #e1ecff; color: #1c3f80; }
+  .p-c { background: #fff1c2; color: #7a5400; }
+  .p-d { background: #ffd9c2; color: #8a3a05; }
+  .p-f { background: #f1d2d2; color: #7a1a1a; }
+  .status-pill { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 600; }
+  .st-new { background: #eee; color: #555; }
+  .st-attempted { background: #fce8c8; color: #7a4400; }
+  .st-connected { background: #d4e6ff; color: #1c3f80; }
+  .st-callback { background: #ffe1b3; color: #7a4400; }
+  .st-qualified { background: #c9eec3; color: #1d5b1d; }
+  .st-customer { background: #b9d9b5; color: #0f3d0f; }
+  .st-disqualified { background: #f1d2d2; color: #7a1a1a; }
+  .st-skip { background: #ddd; color: #444; }
+  main { padding: 18px 28px 60px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+  .card {
+    background: #fff; border: 1px solid #ece9df; border-radius: 10px;
+    padding: 16px 18px; box-shadow: 0 1px 0 rgba(0,0,0,0.02);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card.rank-1 { border-color: #b9d9b5; box-shadow: 0 2px 12px rgba(40,120,40,0.07); }
+  .card.dimmed { opacity: 0.5; }
+  .card h2 {
+    margin: 0; font-size: 16px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card h2 .rank { font-size: 11px; color: #888; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+  .meta { font-size: 12.5px; color: #555; }
+  .meta b { color: #1a1a1a; font-weight: 600; }
+  .links { font-size: 12.5px; }
+  .links a { color: #1c3f80; text-decoration: none; border-bottom: 1px dotted #99b0d4; }
+  .links a:hover { border-bottom-style: solid; }
+  .note { background: #fbf8ee; border-left: 3px solid #d4c483; padding: 8px 10px; font-size: 12.5px; border-radius: 0 6px 6px 0; }
+  .note.green { background: #f0f8ee; border-color: #8fb887; }
+  .note.red { background: #fbeded; border-color: #c98a8a; }
+  .actions { font-size: 12.5px; color: #333; }
+  .actions strong { display: block; margin-bottom: 2px; font-weight: 600; color: #111; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  hr.thin { border: none; border-top: 1px solid #ece9df; margin: 4px 0; }
+
+  /* Tracker block (shown on each card) */
+  .tracker { background: #f8f7ef; border: 1px solid #ece6d0; border-radius: 8px; padding: 10px 12px; margin-top: 4px; }
+  .tracker-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tracker-head .status-pill { font-size: 11px; }
+  .tracker-head button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid #c8c2ac; background: #fff; border-radius: 5px; cursor: pointer; }
+  .tracker-head button:hover { background: #f1eedf; }
+  .tracker-summary { margin-top: 6px; font-size: 12px; color: #4a4a4a; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+  .tracker-summary b { color: #1a1a1a; font-weight: 600; }
+  .tracker-form { display: none; margin-top: 8px; gap: 8px; flex-direction: column; }
+  .tracker-form.open { display: flex; }
+  .tracker-form label { font-size: 11.5px; color: #555; display: block; margin-bottom: 2px; }
+  .tracker-form select, .tracker-form input, .tracker-form textarea {
+    width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #d2cebe; border-radius: 6px; background: #fff;
+  }
+  .tracker-form textarea { resize: vertical; min-height: 60px; }
+  .tracker-form .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tracker-form .btns { display: flex; gap: 6px; justify-content: flex-end; }
+  .tracker-form button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #d2cebe; background: #fff; cursor: pointer; }
+  .tracker-form button.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .tracker-form button.primary:hover { background: #333; }
+  .log { margin-top: 6px; font-size: 11.5px; color: #6a6a6a; font-style: italic; }
+  .confirm-bar { display: none; margin-top: 8px; padding: 10px 12px; background: #fbeded; border: 1px solid #e3bcbc; border-radius: 6px; }
+  .confirm-bar.open { display: block; }
+  .confirm-bar input[type="text"] { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #d2cebe; border-radius: 6px; background: #fff; margin-bottom: 6px; }
+  .confirm-bar .btns { display: flex; gap: 6px; justify-content: flex-end; }
+  .confirm-bar button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid #d2cebe; background: #fff; cursor: pointer; }
+  .confirm-bar button.danger { background: #b03030; color: #fff; border-color: #8a2222; }
+  .confirm-bar button.danger:hover { background: #8a2222; }
+
+  .quick-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .qa { font-size: 11.5px; padding: 3px 9px; border: 1px solid #c8c2ac; border-radius: 999px; background: #fff; cursor: pointer; text-decoration: none; color: #1a1a1a; }
+  .qa:hover { background: #f4f1e6; border-color: #a8a288; }
+  .qa.wa { color: #0a6a3a; border-color: #b5d8c1; }
+  .qa.ml { color: #1c3f80; border-color: #b3c2dc; }
+
+  .timeline { margin-top: 8px; padding: 8px 10px; background: #f7f6ef; border: 1px solid #ece6d0; border-radius: 7px; }
+  .timeline-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .timeline-head h3 { margin: 0; font-size: 12px; font-weight: 600; color: #444; text-transform: uppercase; letter-spacing: 0.05em; }
+  .timeline-head button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid #c8c2ac; background: #fff; border-radius: 5px; cursor: pointer; }
+  .timeline-list { display: flex; flex-direction: column; gap: 6px; }
+  .timeline-empty { font-size: 12px; color: #888; font-style: italic; }
+  .tl-item { background: #fff; border: 1px solid #ece6d0; border-radius: 6px; padding: 6px 9px; font-size: 12.5px; position: relative; }
+  .tl-item .tl-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .tl-item .tl-type { font-size: 10.5px; padding: 1px 7px; border-radius: 10px; font-weight: 600; }
+  .tl-type.t-note { background: #eee; color: #333; }
+  .tl-type.t-call { background: #d4e6ff; color: #1c3f80; }
+  .tl-type.t-email { background: #e1e8f4; color: #1c3f80; }
+  .tl-type.t-meeting { background: #c9eec3; color: #1d5b1d; }
+  .tl-type.t-custom { background: #fce8c8; color: #7a4400; }
+  .tl-item .tl-when { font-size: 11px; color: #888; }
+  .tl-item .tl-text { margin-top: 2px; white-space: pre-wrap; word-wrap: break-word; }
+  .tl-item .tl-key { font-weight: 600; }
+  .tl-item .tl-del { position: absolute; top: 4px; right: 6px; font-size: 11px; color: #b03030; background: transparent; border: none; cursor: pointer; padding: 2px 4px; }
+  .tl-item .tl-del:hover { background: #fbeded; border-radius: 4px; }
+  .tl-add-form { display: none; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .tl-add-form.open { display: flex; }
+  .tl-add-form .row2 { display: grid; grid-template-columns: 130px 1fr; gap: 6px; }
+  .tl-add-form input, .tl-add-form select, .tl-add-form textarea { font: inherit; padding: 6px 8px; border: 1px solid #d2cebe; border-radius: 6px; background: #fff; }
+  .tl-add-form textarea { min-height: 50px; resize: vertical; }
+  .tl-add-form .btns { display: flex; gap: 6px; justify-content: flex-end; }
+  .tl-add-form button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid #d2cebe; background: #fff; cursor: pointer; }
+  .tl-add-form button.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .tl-key-input { display: none; }
+  .tl-key-input.show { display: block; }
+
+  .contacts { margin-top: 8px; padding: 8px 10px; background: #f0f5fb; border: 1px solid #d0dcec; border-radius: 7px; }
+  .contacts-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .contacts-head h3 { margin: 0; font-size: 12px; font-weight: 600; color: #1c3f80; text-transform: uppercase; letter-spacing: 0.05em; }
+  .contacts-head button { font: inherit; font-size: 12px; padding: 3px 9px; border: 1px solid #b3c2dc; background: #fff; border-radius: 5px; cursor: pointer; color: #1c3f80; }
+  .contacts-list { display: flex; flex-direction: column; gap: 6px; }
+  .contacts-empty { font-size: 12px; color: #6a7a92; font-style: italic; }
+  .ct-item { background: #fff; border: 1px solid #d0dcec; border-radius: 6px; padding: 8px 10px; font-size: 12.5px; position: relative; }
+  .ct-item .ct-name { font-weight: 600; }
+  .ct-item .ct-role { color: #555; }
+  .ct-item .ct-line { color: #444; font-size: 12px; margin-top: 2px; }
+  .ct-item .ct-notes { color: #444; font-style: italic; margin-top: 3px; font-size: 12px; white-space: pre-wrap; }
+  .ct-item .ct-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .ct-item .ct-actions .qa { font-size: 11px; padding: 2px 8px; }
+  .ct-item .ct-del { position: absolute; top: 4px; right: 6px; font-size: 11px; color: #b03030; background: transparent; border: none; cursor: pointer; padding: 2px 4px; }
+  .ct-item .ct-del:hover { background: #fbeded; border-radius: 4px; }
+  .ct-add-form { display: none; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .ct-add-form.open { display: flex; }
+  .ct-add-form .row3 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ct-add-form input, .ct-add-form textarea { font: inherit; padding: 6px 8px; border: 1px solid #b3c2dc; border-radius: 6px; background: #fff; }
+  .ct-add-form textarea { min-height: 44px; resize: vertical; }
+  .ct-add-form .btns { display: flex; gap: 6px; justify-content: flex-end; }
+  .ct-add-form button { font: inherit; padding: 5px 12px; border-radius: 6px; border: 1px solid #b3c2dc; background: #fff; cursor: pointer; }
+  .ct-add-form button.primary { background: #1c3f80; color: #fff; border-color: #1c3f80; }
+  .toast { position: fixed; bottom: 76px; right: 18px; background: #1a1a1a; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,0.15); opacity: 0; transition: opacity .25s; z-index: 50; max-width: 320px; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .toast.err { background: #7a1a1a; }
+  footer { padding: 18px 28px 28px; color: #777; font-size: 12px; }
+
+  /* ===== FirstCall additions ===== */
+  .chip { display:inline-block; padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:600; letter-spacing:.02em; vertical-align:middle; }
+  .chip-clean  { background:#e6f3ea; color:#1d6b3a; }
+  .chip-review { background:#fdeccd; color:#8a5a00; }
+  .chip-dup    { background:#e7e0f7; color:#5b3aa0; }
+  .empty { grid-column:1 / -1; text-align:center; padding:54px 20px; color:#5a5a52; }
+  .empty h2 { font-size:18px; margin:0 0 6px; color:#1a1a1a; }
+  .empty p { margin:0 auto 18px; max-width:460px; }
+  .empty .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .empty .btns button { font:inherit; padding:9px 16px; border-radius:8px; border:1px solid #d2cebe; background:#fff; cursor:pointer; }
+  .empty .btns button.primary { background:#1a1a1a; color:#fff; border-color:#1a1a1a; }
+  .empty .btns button.primary:hover { background:#333; }
+  .empty small { display:block; margin-top:16px; color:#8a8a80; }
+  .waitlist-pill { position:fixed; right:18px; bottom:18px; z-index:40; background:#1a7f4b; color:#fff; border:none; border-radius:999px; padding:12px 20px; font:inherit; font-weight:600; box-shadow:0 4px 16px rgba(26,127,75,.35); cursor:pointer; }
+  .waitlist-pill:hover { background:#15693e; }
+  .modal { display:none; position:fixed; inset:0; z-index:60; background:rgba(20,20,16,.55); align-items:center; justify-content:center; padding:20px; }
+  .modal.open { display:flex; }
+  .modal-box { background:#fff; border-radius:14px; width:min(560px,100%); max-height:90vh; overflow:hidden; box-shadow:0 12px 40px rgba(0,0,0,.25); display:flex; flex-direction:column; }
+  .modal-head { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid #ece9df; }
+  .modal-head h3 { margin:0; font-size:15px; }
+  .modal-head button { border:none; background:transparent; font-size:22px; cursor:pointer; color:#888; line-height:1; padding:0 4px; }
+  .modal-box iframe { border:0; width:100%; height:64vh; background:#fff; }
+  .modal-fallback { padding:12px 18px; font-size:12.5px; color:#666; border-top:1px solid #ece9df; }
+  .modal-fallback a { color:#1c3f80; }
+  .research-verdict { color:#2a5d8a; }
+  details.research { margin-top:2px; background:#f3f7fb; border:1px solid #d6e2ef; border-radius:7px; padding:6px 10px; font-size:12.5px; }
+  details.research summary { cursor:pointer; font-weight:600; color:#1c3f80; }
+  details.research[open] summary { margin-bottom:6px; }
+  .research .rsec { margin:4px 0; }
+  .research .rsec.dim { color:#8a8a80; }
+  .research .rsec ul { margin:3px 0 0; padding-left:18px; }
+  .research .rsec li { margin:2px 0; }
+  .research .rsnip { color:#666; font-size:11.5px; }
+  .research .sent { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  .research .rfetched { color:#9a9a90; font-size:11px; margin-top:4px; }
+  .flag { display:inline-block; margin:2px 6px 0 0; padding:2px 8px; border-radius:6px; font-size:11.5px; background:#eef3f8; color:#2a5d8a; border:1px solid #d6e2ef; }
+  .flag-budget { background:#eaf6ec; color:#1d6b3a; border-color:#cfe8d5; }
+  .flag-intent { background:#fff3d9; color:#8a5a00; border-color:#f0dca8; }
+  details.extras { margin-top:2px; background:#faf9f3; border:1px solid #ece6d0; border-radius:7px; padding:6px 10px; font-size:12.5px; }
+  details.extras summary { cursor:pointer; font-weight:600; color:#6a5a2a; }
+  details.extras .rsec { margin:3px 0; }
+  .chip.fit-strong { background:#dff0db; color:#1d6b1d; }
+  .chip.fit-maybe { background:#fff3d9; color:#8a5a00; }
+  .chip.fit-off { background:#efe7e7; color:#8a5a5a; }
+  #icpModal label { display:block; font-size:12px; color:#555; }
+  #icpModal input { width:100%; font:inherit; padding:6px 8px; border:1px solid #d2cebe; border-radius:6px; margin-top:3px; }
+  #icpModal button { font:inherit; padding:6px 12px; border-radius:6px; border:1px solid #d2cebe; background:#fff; cursor:pointer; }
+  #icpModal button.primary { background:#1a1a1a; color:#fff; border-color:#1a1a1a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FirstCall</h1>
+  <p id="subhead">Know which Meta leads are worth calling — load your Facebook / Instagram lead-gen CSV and it’s scored A–F in your browser. Nothing is uploaded.</p>
+</header>
+
+<div class="toolbar">
+  <button id="importBtn" class="primary" title="Load a Meta (Facebook / Instagram) lead-gen CSV export. Parsed in your browser — nothing is uploaded.">⬆ Load my CSV</button>
+  <input type="file" id="importInput" accept=".csv,text/csv,text/plain" style="display:none">
+  <button id="sampleBtn" title="Load 10 fictional demo leads spanning A→F">Try sample leads</button>
+  <button id="icpBtn" title="Tell FirstCall what you sell, so each lead gets a fit read">🎯 My offer</button>
+  <span style="width:1px;height:24px;background:#e3e0d4;display:inline-block;"></span>
+  <label>Filter status:
+    <select id="filterStatus">
+      <option value="all">All</option>
+      <option value="new">Not contacted</option>
+      <option value="attempted">Attempted — no answer</option>
+      <option value="connected">Connected</option>
+      <option value="callback">Callback scheduled</option>
+      <option value="qualified">Qualified</option>
+      <option value="customer">Won — customer</option>
+      <option value="disqualified">Disqualified</option>
+      <option value="skip">Skip</option>
+    </select>
+  </label>
+  <label>Sort:
+    <select id="sortBy">
+      <option value="priority">Priority (A→F)</option>
+      <option value="callback">Next callback (soonest)</option>
+      <option value="updated">Last updated</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="showDeleted"> Show deleted</label>
+  <label><input type="checkbox" id="fitFilter"> Strong-fit only</label>
+  <label title="Used as the sender in the pre-filled WhatsApp opener, e.g. 'Ravi from Acme Digital'. This field is the source of truth for who the message is from.">You / your company: <input type="text" id="senderName" placeholder="e.g. Ravi from Acme" style="width:150px"></label>
+  <div class="spacer"></div>
+  <span id="savedIndicator" style="font-size:12px;color:#1d5b1d;"></span>
+  <button id="backupBtn" title="Download a JSON backup of all call notes, statuses and deletions">Backup → file</button>
+  <button id="restoreBtn" title="Restore tracker state from a previously saved JSON backup">Restore from file</button>
+  <input type="file" id="restoreInput" accept="application/json,.json" style="display:none">
+  <button id="exportBtn">Export → CSV</button>
+  <button id="resetBtn">Reset</button>
+</div>
+
+<section class="summary" id="summary"></section>
+
+<section class="legend">
+  <strong>Closing-probability:</strong>
+  <span><span class="pill p-a">A</span> Web-verified business, decision-maker likely</span>
+  <span><span class="pill p-b">B</span> Coherent, plausible</span>
+  <span><span class="pill p-c">C</span> Mixed signals — qualify hard</span>
+  <span><span class="pill p-d">D</span> Junk fills, low intent</span>
+  <span><span class="pill p-f">F</span> Skip — fake / form-prompt text</span>
+</section>
+
+<main>
+  <div class="grid" id="grid"></div>
+
+  <hr class="thin" style="margin: 24px 0;">
+
+  <details>
+    <summary>How FirstCall scores your leads (A–F)</summary>
+    <p style="margin:8px 0 4px;">Every imported lead is auto-graded from the data in your CSV. No lead data is ever uploaded — scoring runs entirely in your browser.</p>
+    <ul style="margin:4px 0 0;padding-left:18px;line-height:1.7;">
+      <li><span class="pill p-a">A</span> <b>Call first.</b> Branded company-domain email + a coherent company name — almost always a real decision-maker.</li>
+      <li><span class="pill p-b">B</span> <b>Call soon.</b> Coherent, plausible business details and a valid phone, but not yet verifiable.</li>
+      <li><span class="pill p-c">C</span> <b>Worth a try.</b> Mixed signals — one real field (industry or company) amid some malformed ones. Qualify hard.</li>
+      <li><span class="pill p-d">D</span> <b>Low priority.</b> Valid phone but most fields are junk or the submitter’s own data echoed back.</li>
+      <li><span class="pill p-f">F</span> <b>Skip.</b> Every field repeats the name, form-prompt text (“your answer”), numeric gibberish, or all blank.</li>
+    </ul>
+  </details>
+</main>
+
+<div id="icpModal" class="modal" role="dialog" aria-modal="true" aria-label="My offer / ICP">
+  <div class="modal-box">
+    <div class="modal-head"><h3>My offer / ideal customer</h3><button id="icpClose" title="Close" aria-label="Close">×</button></div>
+    <div style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+      <div><label>What you sell</label><input type="text" id="icpSell" placeholder="e.g. performance marketing for educators"></div>
+      <div><label>Target industries (comma-separated)</label><input type="text" id="icpTargets" placeholder="education, coaching, edtech, saas"></div>
+      <div><label>Good-fit signals (optional)</label><input type="text" id="icpGood" placeholder="founder, academy, admissions"></div>
+      <div><label>Off-fit signals (optional)</label><input type="text" id="icpAnti" placeholder="student, job seeker"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;"><button id="icpClear">Clear</button><button id="icpSave" class="primary">Save</button></div>
+      <small style="color:#888;">Each lead gets a fit chip (strong / maybe / off-ICP). This never changes the A–F grade — it's a separate read, computed in your browser.</small>
+    </div>
+  </div>
+</div>
+<button id="waitlistPill" class="waitlist-pill" title="Want FirstCall for your own leads? Join the waitlist.">✦ Join the waitlist</button>
+<div id="waitlistModal" class="modal" role="dialog" aria-modal="true" aria-label="Join the FirstCall waitlist">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Get FirstCall for your own leads</h3>
+      <button id="waitlistClose" title="Close" aria-label="Close">×</button>
+    </div>
+    <iframe id="waitlistFrame" title="FirstCall waitlist form" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"></iframe>
+    <div class="modal-fallback">Form not loading? <a id="waitlistLink" href="#" target="_blank" rel="noopener">Open it in a new tab →</a></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<footer>
+  Tracker data is stored locally in this browser (persists across sessions). Use <b>Backup → file</b> to save a JSON snapshot you can re-import later, or <b>Export → CSV</b> for spreadsheet workflows.
+</footer>
+
+<script>
+// ============================================================
+//  FirstCall — configuration
+// ============================================================
+// Paste your Tally form share URL here, e.g. "https://tally.so/r/abc123".
+// The waitlist button starts working the moment a real URL is set.
+const WAITLIST_FORM_URL = "https://tally.so/r/REPLACE_ME";
+
+// ============================================================
+//  Lead store  (imported leads persist across refreshes)
+// ============================================================
+function loadLeads(){
+  try { const v = JSON.parse(localStorage.getItem(LEADS_KEY)); return Array.isArray(v) ? v : []; }
+  catch(e){ return []; }
+}
+function saveLeads(arr){ try { localStorage.setItem(LEADS_KEY, JSON.stringify(arr||[])); } catch(e){} }
+
+// Phone de-dup: key on the last 10 digits (robust to +91, "p:" prefix, spaces)
+function phoneKey(p){ const d = String(p||"").replace(/\D/g,""); return d.length>=10 ? d.slice(-10) : d; }
+function normEcho(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]/g,""); }
+function loadPhoneIndex(){ try { return JSON.parse(localStorage.getItem(PHONE_INDEX_KEY)) || {}; } catch(e){ return {}; } }
+function savePhoneIndex(ix){ try { localStorage.setItem(PHONE_INDEX_KEY, JSON.stringify(ix)); } catch(e){} }
+
+// ============================================================
+//  Meta CSV parser  (UTF-16 BOM · tab/comma · quotes · "p:" · long headers)
+// ============================================================
+function decodeBytes(buf){
+  const b = new Uint8Array(buf);
+  if (b.length>=2 && b[0]===0xFF && b[1]===0xFE) return new TextDecoder("utf-16le").decode(b);
+  if (b.length>=2 && b[0]===0xFE && b[1]===0xFF) return new TextDecoder("utf-16be").decode(b);
+  if (b.length>=3 && b[0]===0xEF && b[1]===0xBB && b[2]===0xBF) return new TextDecoder("utf-8").decode(b.subarray(3));
+  // No BOM: sniff for UTF-16 by counting NUL bytes in the first chunk
+  let nul=0, n=Math.min(b.length,400); for (let i=0;i<n;i++) if (b[i]===0) nul++;
+  if (nul > n*0.2) return new TextDecoder(b[0]===0 ? "utf-16be" : "utf-16le").decode(b);
+  return new TextDecoder("utf-8").decode(b);
+}
+function splitRows(text){
+  text = text.replace(/^﻿/, "");
+  const firstLine = text.slice(0, (text.indexOf("\n")+1) || text.length);
+  const delim = (firstLine.split("\t").length > firstLine.split(",").length) ? "\t" : ",";
+  const rows=[]; let row=[], cur="", q=false;
+  for (let i=0;i<text.length;i++){
+    const c=text[i];
+    if (q){ if (c==='"'){ if (text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=c; }
+    else {
+      if (c==='"') q=true;
+      else if (c===delim){ row.push(cur); cur=""; }
+      else if (c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=""; }
+      else if (c==='\r'){ /* ignore */ }
+      else cur+=c;
+    }
+  }
+  if (cur.length || row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+function normHeader(h){
+  return String(h||"").replace(/^﻿/,"").toLowerCase().trim()
+    .replace(/[?:]+/g,"").replace(/[\s\-]+/g,"_").replace(/_+/g,"_").replace(/^_|_$/g,"");
+}
+// Meta's fixed metadata columns — never mistaken for the lead's own fields
+const META_COLS = new Set(["id","created_time","ad_id","ad_name","adset_id","adset_name",
+  "campaign_id","campaign_name","form_id","form_name","is_organic","platform","lead_status","retailer_item_id"]);
+function mapColumns(headers){
+  const H = headers.map(normHeader);
+  const find = (test) => { for (let i=0;i<H.length;i++){ if (META_COLS.has(H[i])) continue; if (test(H[i], i)) return i; } return -1; };
+  const idx = {};
+  idx.platform = H.indexOf("platform");
+  idx.created  = H.indexOf("created_time"); if (idx.created<0) idx.created = find(h=>h.includes("created")||h.includes("time")||h.includes("date"));
+  idx.email    = find(h=>h.includes("email")||h==="e_mail");
+  idx.work     = find(h=>h.includes("work") && (h.includes("phone")||h.includes("number")));
+  idx.phone    = find((h,i)=> i!==idx.work && (h==="phone"||h==="phone_number"||h==="mobile"||h==="mobile_number"||h==="contact_number"||h==="whatsapp"||h==="whatsapp_number" || ((h.includes("phone")||h.includes("mobile")||h.includes("whatsapp")) && !h.includes("work"))));
+  idx.company  = find(h=>h.includes("company")||h.includes("business")||h.includes("organis")||h.includes("organiz")||h.includes("brand")||h.includes("firm")||h.includes("institut"));
+  idx.industry = find(h=>h.includes("industry")||h.includes("sector")||h.includes("niche")||h.includes("vertical")||h.includes("category"));
+  idx.city     = find(h=>h==="city"||h==="town"||h.includes("city")||h.includes("location")||h.includes("place"));
+  idx.name     = find((h,i)=> i!==idx.company && (h==="full_name"||h==="name"||h==="fullname"||h==="your_name"||h==="contact_name" || (h.includes("name")&&!h.includes("company")&&!h.includes("user")&&!h.includes("form"))));
+  return idx;
+}
+const SIGNAL_TAGS = [
+  ["budget", ["budget","price","spend","afford","investment"]],
+  ["timeline", ["timeline","how soon","when ","deadline","start date"]],
+  ["website", ["website","url","web site","your site"]],
+  ["intent", ["looking for","interested","service","what do you need","what do you want","require","help with","goal"]],
+  ["role", ["designation","your role","job title","position","title"]],
+  ["size", ["employees","team size","company size","headcount","staff strength"]],
+];
+function tagQuestion(q){ const ql=String(q||"").toLowerCase(); for (const [tag,kws] of SIGNAL_TAGS){ if (kws.some(k=>ql.includes(k))) return tag; } return ""; }
+function rowExtras(headers, norm, mapped, row){
+  const out=[];
+  for (let i=0;i<headers.length;i++){
+    if (mapped.has(i) || META_COLS.has(norm[i])) continue;
+    const val = (i<row.length) ? String(row[i]||"").trim() : "";
+    if (val) out.push({ q:String(headers[i]||"").trim(), a:val, tag:tagQuestion(headers[i]) });
+  }
+  return out;
+}
+function tagLabel(t){ return ({budget:"Budget",timeline:"Timeline",website:"Website",intent:"Wants",role:"Role",size:"Size"})[t]||t; }
+function sanitizeExtras(ex){ return Array.isArray(ex) ? ex.filter(e=>e&&typeof e==="object").map(e=>({q:String(e.q||""),a:String(e.a||""),tag:String(e.tag||"")})).filter(e=>e.q||e.a) : []; }
+
+// ---- ICP / fit (shown, never changes the A–F rank) ----
+function loadIcp(){ try { return JSON.parse(localStorage.getItem(ICP_KEY)) || null; } catch(e){ return null; } }
+function saveIcp(icp){ try { localStorage.setItem(ICP_KEY, JSON.stringify(icp||{})); } catch(e){} }
+function parseList(str){ return String(str||"").split(",").map(x=>x.trim()).filter(Boolean); }
+function coerceIcpList(v){ return (Array.isArray(v)?v:(typeof v==="string"&&v?[v]:[])).slice(0,200).map(x=>String(x).slice(0,100)); }
+function icpIsEmpty(icp){ return !icp || !((icp.targetIndustries&&icp.targetIndustries.length)||(icp.goodSignals&&icp.goodSignals.length)); }
+function _intentText(lead){ const e=(lead.extras||[]).find(x=>x.tag==="intent"); return e ? (" "+(e.a||"")) : ""; }
+function _coerceTerms(t){ return Array.isArray(t) ? t.map(String) : (typeof t==="string" && t ? [t] : []); }
+function _firstMatch(hay, terms){ for (const t0 of _coerceTerms(terms)){ const t=t0.trim().toLowerCase(); if (t){ const re=new RegExp("\\b"+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b"); if (re.test(hay)) return t; } } return ""; }
+function computeFit(lead, icp){
+  if (icpIsEmpty(icp)) return null;
+  const hay = ((lead.industry||"")+" "+(lead.company||"")+_intentText(lead)).toLowerCase();
+  const anti=_firstMatch(hay, icp.antiSignals), target=_firstMatch(hay, icp.targetIndustries), good=_firstMatch(hay, icp.goodSignals);
+  if (target && !anti) return {level:"strong", why:"matched: "+target};
+  if (anti && !target) return {level:"off", why:"anti-signal: "+anti};
+  if (good && !anti) return {level:"maybe", why:"signal: "+good};
+  if (anti) return {level:"off", why:"anti-signal: "+anti};
+  return {level:"off", why:"no ICP match"};
+}
+function applyIcpToLeads(){ const icp=loadIcp(); LEADS.forEach(l=>{ const f=computeFit(l, icp); if (f) l.fit=f; else delete l.fit; }); }
+function fitChip(lead){
+  const f=lead.fit; if (!f) return "";
+  const cls = f.level==="strong"?"fit-strong":f.level==="maybe"?"fit-maybe":"fit-off";
+  const label = f.level==="strong"?"strong fit":f.level==="maybe"?"maybe":"off-ICP";
+  return ` <span class="chip ${cls}" title="${escapeHtml(f.why||"")}">${escapeHtml(label)}</span>`;
+}
+function extrasFlagged(lead){
+  const KNOWN={budget:1,timeline:1,website:1,intent:1,role:1,size:1};
+  const f=(lead.extras||[]).filter(e=>e.tag);
+  if (!f.length) return "";
+  return `<div class="meta">${f.map(e=>`<span class="flag${KNOWN[e.tag]?(" flag-"+e.tag):""}" title="${escapeHtml(tagLabel(e.tag))}">${escapeHtml(tagLabel(e.tag))}: ${escapeHtml(e.a)}</span>`).join(" ")}</div>`;
+}
+function extrasPanel(lead){
+  const ex=lead.extras||[]; if (!ex.length) return "";
+  return `<details class="extras"><summary>📋 Form answers (${ex.length})</summary>${ex.map(e=>`<div class="rsec"><b>${escapeHtml(e.q)}:</b> ${escapeHtml(e.a)}</div>`).join("")}</details>`;
+}
+
+function csvToRawLeads(text){
+  const rows = splitRows(text);
+  if (!rows.length) return [];
+  const idx = mapColumns(rows[0]);
+  const headers = rows[0], norm = headers.map(normHeader);
+  const mapped = new Set(Object.values(idx).filter(v=>v>=0));
+  const out=[];
+  for (let r=1;r<rows.length;r++){
+    const row=rows[r]; if (!row || row.every(c=>!String(c||"").trim())) continue;
+    const get=(i)=> (i>=0 && i<row.length) ? String(row[i]||"").trim() : "";
+    out.push({ name:get(idx.name), company:get(idx.company), industry:get(idx.industry),
+      city:get(idx.city), email:get(idx.email), mobile:get(idx.phone), work:get(idx.work),
+      platform:get(idx.platform), created:get(idx.created), extras:rowExtras(headers,norm,mapped,row), _row:r });
+  }
+  return out;
+}
+
+// ============================================================
+//  Cleaner  (runs during import, before scoring)
+// ============================================================
+const ACRONYMS = {ai:"AI",ml:"ML",llp:"LLP",pvt:"Pvt",ltd:"Ltd",llc:"LLC",cat:"CAT",neet:"NEET",jee:"JEE",iit:"IIT",mba:"MBA",ca:"CA",it:"IT",hr:"HR",bpo:"BPO",kpo:"KPO",seo:"SEO",ui:"UI",ux:"UX",ssb:"SSB",nda:"NDA",cds:"CDS",upsc:"UPSC",gst:"GST",co:"Co",inc:"Inc",usa:"USA",uae:"UAE",nri:"NRI",hvac:"HVAC"};
+const FILLERS = new Set(["yes","no","na","n/a","none","nil","ok","okay","hi","hello","test","your answer","-","--",".","0","00"]);
+function cleanField(v){
+  let str = String(v||"").replace(/^p:\s*/i,"").trim();
+  str = str.replace(/_+$/,"");
+  str = str.replace(/^[\s.,;:_\-]+|[\s.,;:_\-]+$/g,"");
+  return str.trim();
+}
+function isFiller(v){ const x = cleanField(v).toLowerCase(); return !x || FILLERS.has(x) || /^your\s*answer$/.test(x); }
+function fixToken(w){
+  const low = w.toLowerCase().replace(/[^a-z0-9.&]/g,"");
+  if (ACRONYMS[low]) return ACRONYMS[low];
+  if (/\d/.test(w)) return w;                       // keep tokens with digits
+  if (/[A-Z]/.test(w.slice(1))) return w;           // respect intentional CamelCase / brand caps
+  if (w.length<=4 && /^[A-Z]+$/.test(w)) return w;  // existing short acronym
+  return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+}
+function titleCase(v){
+  const s = cleanField(v).replace(/^the\s+/i,"");
+  if (!s) return "";
+  return s.split(/\s+/).map(fixToken).join(" ");
+}
+const INDUSTRY_MAP = [
+  [/edu|edtech|academ|school|coach|tuition|institut|learn|skill|train|college|exam|neet|jee|cat|upsc|tutor/i,"Education"],
+  [/cotton|textile|fabric|garment|apparel|cloth/i,"Textiles"],
+  [/entertain|media|film|music|production|studio/i,"Media & Entertainment"],
+  [/hospital|clinic|health|pharma|medic|dental|care/i,"Healthcare"],
+  [/hotel|resort|restaurant|hospitality|cafe|food|catering/i,"Hospitality"],
+  [/print|press|packag/i,"Printing"],
+  [/real\s?estate|property|builder|construct|infra/i,"Real Estate"],
+  [/software|tech|app|web|digital|saas|code|cyber|\bai\b/i,"Technology"],
+  [/finance|loan|invest|insur|bank|trading|wealth|mutual/i,"Finance"],
+  [/jewel|retail|store|shop|mart|boutique/i,"Retail"],
+  [/travel|tour|holiday/i,"Travel"],
+  [/salon|beauty|spa|fitness|gym|wellness/i,"Wellness & Beauty"],
+];
+function detectIndustry(company, raw){
+  const hay = ((company||"")+" "+(raw||"")).toLowerCase();
+  for (const [re,label] of INDUSTRY_MAP){ if (re.test(hay)) return label; }
+  return "";
+}
+function cleanLead(raw){
+  const notes=[]; let cleaned=false, needsReview=false;
+  let name = cleanField(raw.name).replace(/[#~*]+/g," ").replace(/\s+/g," ").trim();
+  const nt = name.split(/\s+/).filter(Boolean);
+  if (nt.length>=2 && nt.every(t=>t.toLowerCase()===nt[0].toLowerCase())){ name=nt[0]; cleaned=true; notes.push("de-duplicated repeated name"); }
+  if (name !== cleanField(raw.name)) cleaned=true;
+
+  // a field echoes the name if, ignoring case/punctuation, they match or one contains the other
+  const echoName = (v)=>{ const a=normEcho(v), b=normEcho(name); return !!a && !!b && (a===b || (a.length>=4 && b.indexOf(a)>=0) || (b.length>=4 && a.indexOf(b)>=0)); };
+  // a value is junk if blank / filler / an email / a phone number / too short / a lone ≤3-char token
+  const junky = (v)=>{ const x=cleanField(v); if(!x||isFiller(x)||/@/.test(x)||phoneKey(x).length>=10) return true; if(normEcho(x).length<2) return true; const toks=x.split(/\s+/); if(toks.length===1 && normEcho(x).length<=3 && !ACRONYMS[normEcho(x)]) return true; return false; };
+
+  let company="";
+  if (junky(raw.company) || echoName(raw.company)){
+    if (cleanField(raw.company)){ needsReview=true; notes.push("company field was junk"); }
+  } else { company = titleCase(raw.company); if (company !== cleanField(raw.company)) cleaned=true; }
+
+  let city="";
+  if (junky(raw.city) || echoName(raw.city)){
+    if (cleanField(raw.city)){ needsReview=true; }
+  } else { city = titleCase(raw.city); if (city !== cleanField(raw.city)) cleaned=true; }
+
+  // cross-field echo: company typed the same as the city is almost always a mis-fill
+  if (company && city && normEcho(company)===normEcho(city)){ company=""; needsReview=true; if(notes.indexOf("company field was junk")<0) notes.push("company duplicates city"); }
+
+  let industry=""; const rawInd = cleanField(raw.industry);
+  if (junky(raw.industry) || echoName(raw.industry)){
+    const guess = detectIndustry(company, (raw.company||"")+" "+(raw.industry||""));
+    if (guess){ industry=guess; cleaned=true; notes.push("industry inferred from company"); }
+    else needsReview=true;
+  } else industry = rawInd;
+
+  let email = cleanField(raw.email).toLowerCase();
+  if (email && emailMalformed(email)){ needsReview=true; notes.push("email looks malformed"); }
+
+  return { name, company, industry, city, email,
+    mobile: cleanField(raw.mobile), work: cleanField(raw.work),
+    platform: raw.platform, created: raw.created, _row: raw._row,
+    extras: raw.extras||[],
+    quality:{ cleaned, needsReview, notes } };
+}
+
+// ============================================================
+//  Scorer  (A–F)  — browser-only heuristic; web verification is the Step-2 CLI
+// ============================================================
+const FREEMAIL = new Set(["gmail.com","googlemail.com","yahoo.com","yahoo.in","yahoo.co.in","ymail.com","outlook.com","hotmail.com","live.com","msn.com","rediffmail.com","rediff.com","icloud.com","me.com","aol.com","gmx.com","proton.me","protonmail.com","zoho.com","zohomail.com","mail.com","yandex.com"]);
+function emailParts(email){ const m=String(email||"").toLowerCase().match(/^[^\s@]+@([^\s@]+\.[^\s@]+)$/); return m?{valid:true,domain:m[1]}:{valid:false,domain:""}; }
+function emailMalformed(email){ if(!email) return false; return /\.com\.com$|(\.[a-z]{2,})\1$|@.*@|\.\.|@\.|\.$|^@/i.test(email); }
+function isBrandedEmail(email){ const ep=emailParts(email); if(!ep.valid||emailMalformed(email)) return false; return !FREEMAIL.has(ep.domain); }
+function score(c){
+  const name=(c.name||"").trim(), company=(c.company||"").trim(), industry=(c.industry||"").trim(), city=(c.city||"").trim();
+  const nameLow=name.toLowerCase();
+  const hasPhone = phoneKey(c.mobile).length>=10 || phoneKey(c.work).length>=10;
+  const ep=emailParts(c.email), branded=isBrandedEmail(c.email), freemail=ep.valid && !branded && !emailMalformed(c.email);
+  const echoes=(f)=> !!f && f.toLowerCase()===nameLow;
+  const realCompany = !!company && !echoes(company);
+  const realIndustry = !!industry && !echoes(industry);
+  const realCity = !!city && !echoes(city);
+  const companyStrong = realCompany && (company.split(/\s+/).length>=2 || company.replace(/\s+/g,"").length>=6);
+  const namePrompt = !name || /your\s*answer/i.test(name) || /^[\d\W_]+$/.test(name);
+  const echoCount = [company,industry,city].filter(echoes).length;
+  const allEcho = !!name && echoCount>=3;
+
+  let P;
+  if (namePrompt && !realCompany) P="F";
+  else if (allEcho) P="F";
+  else if (!hasPhone && !ep.valid) P="F";
+  else if (branded && companyStrong) P="A";
+  else if (branded && (realCompany || realIndustry)) P="B";
+  else if (hasPhone && companyStrong && (realIndustry || freemail)) P="B";
+  else if (hasPhone && (realCompany || realIndustry)) P="C";
+  else P="D";
+
+  const T={
+    A:{l:"Call first",v:"verified",t:"green",x:"✓ Branded company-domain email — likely a real decision-maker",o:"Lead with their company by name and your relevant track record; confirm they're the decision-maker, then scope the engagement."},
+    B:{l:"Call soon",v:"unverified",t:"neutral",x:"◐ Coherent business details; valid phone — not yet web-verified",o:"Confirm what the business does and what they want marketed; qualify budget early."},
+    C:{l:"Worth a try",v:"unverified",t:"amber",x:"! Mixed signals — one real field amid junk; qualify hard",o:"Quick qualifier — confirm there's a real business behind the enquiry before investing time."},
+    D:{l:"Low priority",v:"unverified",t:"neutral",x:"Low signal — valid contact but weak / echoed details",o:"Cold qualifier; if no clear business surfaces in ~90 seconds, disqualify."},
+    F:{l:"Skip",v:"junk",t:"red",x:"✗ Junk submission — fields echoed / form-prompt text / no usable contact",o:"—"}
+  }[P];
+  const bits=[];
+  if (branded) bits.push("branded email <b>@"+escapeHtml(ep.domain)+"</b>");
+  else if (freemail) bits.push("free email ("+escapeHtml(ep.domain)+")");
+  else if (c.email) bits.push("email looks malformed");
+  else bits.push("no email");
+  bits.push(hasPhone?"valid phone":"no valid phone");
+  if (realCompany) bits.push("company “"+escapeHtml(company)+"”");
+  else if (company) bits.push("company echoes the name");
+  if (realIndustry) bits.push("industry “"+escapeHtml(industry)+"”");
+  const why={ tone:T.t, html:"<b>"+P+" — "+T.l+".</b> "+bits.join(" · ")+"." };
+  const signal=(branded?4:0)+(freemail?1:0)+(hasPhone?2:0)+(realCompany?2:0)+(realIndustry?1:0)+(realCity?1:0);
+  return { priority:P, priorityLabel:T.l, verified:T.v, verifyText:T.x, why, open:T.o, signal };
+}
+
+// ============================================================
+//  Build / rank / import
+// ============================================================
+function platformName(p){ p=String(p||"").toLowerCase(); return p==="ig"?"Instagram":p==="fb"?"Facebook":p==="msg"?"Messenger":(p?p.charAt(0).toUpperCase()+p.slice(1):"—"); }
+function fmtSubmitted(iso){ if(!iso) return "—"; const d=new Date(iso); if(isNaN(d)) return iso; return d.toLocaleString([], {day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}); }
+function hashStr(s){ let h=0; s=String(s); for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return h; }
+function leadId(c){ const k=phoneKey(c.mobile)||phoneKey(c.work); return "lead-"+(k || ("x"+Math.abs(hashStr((c.name||"")+(c.email||"")+(c._row||""))))); }
+function buildLead(id, c, submissionCount){
+  const sc=score(c); const q=c.quality||{cleaned:false,needsReview:false,notes:[]};
+  return { id, rank:999, priority:sc.priority, priorityLabel:sc.priorityLabel,
+    name:c.name||"(no name)", company:c.company||"—", industry:c.industry||"—", city:c.city||"—",
+    platform:platformName(c.platform), mobile:c.mobile||"", work:c.work||"", email:c.email||"",
+    submitted:fmtSubmitted(c.created), verified:sc.verified, verifyText:sc.verifyText,
+    rankClass:"", why:sc.why, open:sc.open, links:[], extras:c.extras||[],
+    quality:q, submissionCount:submissionCount||1, _signal:sc.signal };
+}
+const TIER_ORDER = {A:0,B:1,C:2,D:3,F:4};
+function rankAll(arr){
+  arr.sort((a,b)=> (TIER_ORDER[a.priority]-TIER_ORDER[b.priority]) || ((b._signal||0)-(a._signal||0)) || (a.name||"").localeCompare(b.name||""));
+  arr.forEach((l,i)=>{ l.rank=i+1; l.rankClass = (l.priority==="A") ? "rank-1" : ""; });
+  return arr;
+}
+function importFromText(text){
+  const cleaned = csvToRawLeads(text).map(cleanLead);
+  const groups={}; cleaned.forEach(c=>{ const id=leadId(c); (groups[id]=groups[id]||[]).push(c); });
+  const index=loadPhoneIndex(); const existing={}; LEADS.forEach(l=>{ existing[l.id]=l; });
+  let added=0, updated=0;
+  Object.keys(groups).forEach(id=>{
+    const g=groups[id], c=g[g.length-1], inFile=g.length;
+    if (existing[id]){
+      const total=Math.max(existing[id].submissionCount||1, (index[id]&&index[id].count)||inFile);
+      Object.assign(existing[id], buildLead(id, c, total)); updated++;
+    } else {
+      const prior=(index[id]&&index[id].count)||0, total=prior+inFile;
+      index[id]={ count:total, firstSeen:(index[id]&&index[id].firstSeen)||new Date().toISOString() };
+      const lead=buildLead(id, c, total);
+      if (total>1) lead.quality.notes = (lead.quality.notes||[]).concat(["submitted "+total+" times"]);
+      LEADS.push(lead); added++;
+    }
+  });
+  savePhoneIndex(index);
+  return { added, updated };
+}
+
+// ============================================================
+//  UI helpers (empty state + quality chip)
+// ============================================================
+function emptyStateHTML(){
+  return '<div class="empty">'
+    + '<h2>No leads loaded yet</h2>'
+    + '<p>Export your leads from Meta (Facebook / Instagram) Ads Manager as CSV, then load them here. Everything is parsed and scored A–F entirely in your browser — nothing is uploaded.</p>'
+    + '<div class="btns">'
+    + '<button class="primary" onclick="document.getElementById(\'importBtn\').click()">⬆ Load my CSV</button>'
+    + '<button onclick="document.getElementById(\'sampleBtn\').click()">Try sample leads</button>'
+    + '</div>'
+    + '<small>Tip: Ads Manager → Forms Library → Download leads (CSV). FirstCall handles Meta’s UTF-16 / tab format automatically.</small>'
+    + '</div>';
+}
+function qualityChip(lead){
+  const q=lead.quality||{}, chips=[];
+  if ((lead.submissionCount||1)>1) chips.push('<span class="chip chip-dup" title="This phone number appears more than once across your imports">submitted '+lead.submissionCount+'×</span>');
+  if (q.needsReview) chips.push('<span class="chip chip-review" title="'+escapeHtml((q.notes||[]).join("; ")||"Some fields were junk or missing")+'">needs review</span>');
+  else if (q.cleaned) chips.push('<span class="chip chip-clean" title="'+escapeHtml((q.notes||[]).join("; ")||"Fields were tidied on import")+'">cleaned</span>');
+  return chips.length ? " "+chips.join(" ") : "";
+}
+
+function safeUrl(u){ u = String(u||""); return /^https?:\/\//i.test(u) ? u : "#"; }
+function researchLine(lead){
+  var r = lead.research;
+  if (!r || !r.verdict) return "";
+  return `<div class="meta research-verdict">🔎 <b>${escapeHtml(r.verdict)}</b></div>`;
+}
+function sentDot(s){ var c = s==="negative" ? "#b03030" : s==="positive" ? "#1d6b3a" : "#9a8a3a"; return `<span class="sent" style="background:${c}" title="${escapeHtml(s||"neutral")}"></span>`; }
+function researchPanel(lead){
+  var r = lead.research; if (!r) return "";
+  var parts = [], g = r.google, rd = r.reddit, web = r.web;
+  if (g){
+    var stars = g.rating ? `${g.rating}★` : "no rating";
+    parts.push(`<div class="rsec"><b>Google</b> — ${stars}${g.reviewCount?` · ${g.reviewCount} reviews`:""}${(g.snippets&&g.snippets.length)?`<ul>${g.snippets.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`:""}</div>`);
+  } else { parts.push(`<div class="rsec dim"><b>Google</b> — not available</div>`); }
+  if (rd && rd.error){ parts.push(`<div class="rsec dim"><b>Reddit</b> — unavailable</div>`); }
+  else if (rd && rd.topPosts && rd.topPosts.length){
+    parts.push(`<div class="rsec"><b>Reddit</b> — ${rd.mentions} mention(s)<ul>${rd.topPosts.map(x=>`<li>${sentDot(x.sentiment)}<a href="${escapeHtml(safeUrl(x.url))}" target="_blank" rel="noopener">${escapeHtml(x.title||"(post)")}</a></li>`).join("")}</ul></div>`);
+  } else if (rd){ parts.push(`<div class="rsec dim"><b>Reddit</b> — no mentions found</div>`); }
+  if (web && web.topHits && web.topHits.length){
+    parts.push(`<div class="rsec"><b>Web</b><ul>${web.topHits.map(h=>`<li><a href="${escapeHtml(safeUrl(h.url))}" target="_blank" rel="noopener">${escapeHtml(h.title||h.url||"")}</a>${h.snippet?`<div class="rsnip">${escapeHtml(h.snippet)}</div>`:""}</li>`).join("")}</ul></div>`);
+  }
+  var fetched = r.fetchedAt ? `<div class="rfetched">fetched ${escapeHtml(fmt(r.fetchedAt))}</div>` : "";
+  return `<details class="research"><summary>🔎 Research dossier</summary>${parts.join("")}${fetched}</details>`;
+}
+function sanitizeQuality(q){
+  q = q || {};
+  return { cleaned: !!q.cleaned, needsReview: !!q.needsReview, notes: Array.isArray(q.notes) ? q.notes.map(String) : [] };
+}
+// Treat an imported leads.json as UNTRUSTED: copy only data fields and RE-DERIVE
+// every presentational field (why/verifyText/priority/links) via the local scorer,
+// so a malicious file can't inject HTML through why.html or links. research is kept
+// (it is rendered through escapeHtml + safeUrl) but nothing else is trusted.
+function sanitizeImportedLead(l){
+  l = l || {};
+  const cl = {
+    name:     l.name === "(no name)" ? "" : String(l.name || ""),
+    company:  l.company === "—"      ? "" : String(l.company || ""),
+    industry: l.industry === "—"     ? "" : String(l.industry || ""),
+    city:     l.city === "—"         ? "" : String(l.city || ""),
+    email:    String(l.email || ""), mobile: String(l.mobile || ""), work: String(l.work || ""),
+    platform: String(l.platform || ""), created: "",
+    quality:  sanitizeQuality(l.quality)
+  };
+  const id = (typeof l.id === "string" && l.id) ? l.id : leadId(cl);
+  const built = buildLead(id, cl, Number(l.submissionCount) || 1);
+  if (typeof l.submitted === "string") built.submitted = l.submitted;     // escaped at render
+  if (l.research && typeof l.research === "object") built.research = l.research; // rendered safely
+  built.extras = sanitizeExtras(l.extras);
+  return built;
+}
+
+
+// ============================================================
+//  Sample dataset  (10 fictional leads, full A–F spread — no real data)
+// ============================================================
+const SAMPLE_LEADS = [
+  { id:"sample-a1", priority:"A", priorityLabel:"Call first", name:"Arjun Mehta", company:"Lumen Learning Labs", industry:"Education", city:"Bengaluru", platform:"Instagram", mobile:"+91 90040 10001", work:"", email:"arjun@lumenlabs.io", submitted:"02 Jun 11:20", verified:"verified", verifyText:"✓ Branded company-domain email — likely a real decision-maker", rankClass:"", why:{tone:"green", html:"<b>A — Call first.</b> branded email <b>@lumenlabs.io</b> · valid phone · company “Lumen Learning Labs” · industry “Education”."}, open:"Lead with their company by name and your relevant track record; confirm they're the decision-maker, then scope the engagement.", links:[], quality:{cleaned:false,needsReview:false,notes:[]}, submissionCount:1 },
+  { id:"sample-a2", priority:"A", priorityLabel:"Call first", name:"Priya Nair", company:"NorthBridge Analytics", industry:"Technology", city:"Pune", platform:"Facebook", mobile:"+91 90040 10002", work:"080 4012 0002", email:"priya.nair@northbridge.ai", submitted:"02 Jun 09:05", verified:"verified", verifyText:"✓ Branded company-domain email — likely a real decision-maker", rankClass:"", why:{tone:"green", html:"<b>A — Call first.</b> branded email <b>@northbridge.ai</b> · valid phone · company “NorthBridge Analytics” · industry “Technology”."}, open:"Lead with their company by name and your relevant track record; confirm they're the decision-maker, then scope the engagement.", links:[], quality:{cleaned:true,needsReview:false,notes:["title-cased company"]}, submissionCount:1 },
+  { id:"sample-b1", priority:"B", priorityLabel:"Call soon", name:"Rohan Verma", company:"Sunrise Spoken English", industry:"Education", city:"Hubballi", platform:"Instagram", mobile:"+91 90040 10003", work:"", email:"rohanverma@gmail.com", submitted:"01 Jun 18:40", verified:"unverified", verifyText:"◐ Coherent business details; valid phone — not yet web-verified", rankClass:"", why:{tone:"neutral", html:"<b>B — Call soon.</b> free email (gmail.com) · valid phone · company “Sunrise Spoken English” · industry “Education”."}, open:"Confirm what the business does and what they want marketed; qualify budget early.", links:[], quality:{cleaned:false,needsReview:false,notes:[]}, submissionCount:1 },
+  { id:"sample-b2", priority:"B", priorityLabel:"Call soon", name:"Sana Sheikh", company:"Apex JEE Academy", industry:"Coaching", city:"Indore", platform:"Facebook", mobile:"+91 90040 10004", work:"+91 90040 10024", email:"sana.apex@gmail.com", submitted:"01 Jun 15:12", verified:"unverified", verifyText:"◐ Coherent business details; valid phone — not yet web-verified", rankClass:"", why:{tone:"neutral", html:"<b>B — Call soon.</b> free email (gmail.com) · valid phone · company “Apex JEE Academy” · industry “Coaching”."}, open:"Confirm what the business does and what they want marketed; qualify budget early.", links:[], quality:{cleaned:false,needsReview:false,notes:[]}, submissionCount:2 },
+  { id:"sample-c1", priority:"C", priorityLabel:"Worth a try", name:"Imran Q", company:"Pixel Print House", industry:"Printing", city:"Hyderabad", platform:"Instagram", mobile:"+91 90040 10005", work:"", email:"imran123@gmail.com", submitted:"31 May 20:02", verified:"unverified", verifyText:"! Mixed signals — one real field amid junk; qualify hard", rankClass:"", why:{tone:"amber", html:"<b>C — Worth a try.</b> free email (gmail.com) · valid phone · company “Pixel Print House” · industry inferred from company."}, open:"Quick qualifier — confirm there's a real business behind the enquiry before investing time.", links:[], quality:{cleaned:true,needsReview:false,notes:["industry inferred from company"]}, submissionCount:1 },
+  { id:"sample-c2", priority:"C", priorityLabel:"Worth a try", name:"Deepa", company:"—", industry:"Hospitality", city:"Kochi", platform:"Instagram", mobile:"+91 90040 10006", work:"", email:"deepa.k@gmail.com", submitted:"31 May 12:30", verified:"unverified", verifyText:"! Mixed signals — one real field amid junk; qualify hard", rankClass:"", why:{tone:"amber", html:"<b>C — Worth a try.</b> free email (gmail.com) · valid phone · company field was junk · industry “Hospitality”."}, open:"Quick qualifier — confirm there's a real business behind the enquiry before investing time.", links:[], quality:{cleaned:false,needsReview:true,notes:["company field was junk"]}, submissionCount:1 },
+  { id:"sample-d1", priority:"D", priorityLabel:"Low priority", name:"Sandeep Kumar", company:"—", industry:"—", city:"Patna", platform:"Facebook", mobile:"+91 90040 10007", work:"", email:"sandeepk987@gmail.com", submitted:"30 May 08:15", verified:"unverified", verifyText:"Low signal — valid contact but weak / echoed details", rankClass:"", why:{tone:"neutral", html:"<b>D — Low priority.</b> free email (gmail.com) · valid phone · company / industry missing."}, open:"Cold qualifier; if no clear business surfaces in ~90 seconds, disqualify.", links:[], quality:{cleaned:false,needsReview:true,notes:["company field was junk","industry missing"]}, submissionCount:1 },
+  { id:"sample-d2", priority:"D", priorityLabel:"Low priority", name:"Vikas", company:"—", industry:"—", city:"—", platform:"Instagram", mobile:"+91 90040 10008", work:"", email:"vikas.work@gmail.com", submitted:"30 May 07:40", verified:"unverified", verifyText:"Low signal — valid contact but weak / echoed details", rankClass:"", why:{tone:"neutral", html:"<b>D — Low priority.</b> free email (gmail.com) · valid phone · weak company / industry."}, open:"Cold qualifier; if no clear business surfaces in ~90 seconds, disqualify.", links:[], quality:{cleaned:false,needsReview:true,notes:["most fields were junk"]}, submissionCount:1 },
+  { id:"sample-f1", priority:"F", priorityLabel:"Skip", name:"Ramesh", company:"—", industry:"—", city:"—", platform:"Facebook", mobile:"+91 90040 10009", work:"", email:"", submitted:"29 May 22:10", verified:"junk", verifyText:"✗ Junk submission — fields echoed / form-prompt text / no usable contact", rankClass:"", why:{tone:"red", html:"<b>F — Skip.</b> every field repeated the submitter’s name — junk submission."}, open:"—", links:[], quality:{cleaned:true,needsReview:true,notes:["de-duplicated repeated name","all fields echoed the name"]}, submissionCount:1 },
+  { id:"sample-f2", priority:"F", priorityLabel:"Skip", name:"(no name)", company:"—", industry:"—", city:"—", platform:"Instagram", mobile:"", work:"", email:"", submitted:"29 May 19:55", verified:"junk", verifyText:"✗ Junk submission — fields echoed / form-prompt text / no usable contact", rankClass:"", why:{tone:"red", html:"<b>F — Skip.</b> every field was the form’s placeholder text (“your answer”) and there is no usable contact."}, open:"—", links:[], quality:{cleaned:false,needsReview:true,notes:["form-prompt text in every field"]}, submissionCount:1 }
+];
+
+let LEADS = loadLeads();
+
+const STATUSES = {
+  new:           { label: "Not contacted",     cls: "st-new" },
+  attempted:     { label: "Attempted — no answer", cls: "st-attempted" },
+  connected:     { label: "Connected",         cls: "st-connected" },
+  callback:      { label: "Callback scheduled",cls: "st-callback" },
+  qualified:     { label: "Qualified",         cls: "st-qualified" },
+  customer:      { label: "Won — customer",    cls: "st-customer" },
+  disqualified:  { label: "Disqualified",      cls: "st-disqualified" },
+  skip:          { label: "Skip",              cls: "st-skip" }
+};
+
+const STORAGE_KEY = "firstcall_tracker_v1";
+const DELETED_KEY = "firstcall_tracker_deleted_v1";
+const SAVEDAT_KEY = "firstcall_tracker_savedAt_v1";
+const LEADS_KEY   = "firstcall_leads_v1";
+const PHONE_INDEX_KEY = "firstcall_phone_index_v1";
+const ICP_KEY = "firstcall_icp_v1";
+
+function markSaved(){
+  const t = new Date().toISOString();
+  localStorage.setItem(SAVEDAT_KEY, t);
+  const el = document.getElementById("savedIndicator");
+  if (el) el.textContent = "✓ Saved " + new Date(t).toLocaleTimeString();
+}
+let _toastTimer;
+function toast(msg, isErr){
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.toggle("err", !!isErr);
+  el.classList.add("show");
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(()=> el.classList.remove("show"), 2600);
+}
+function lastSavedAt(){ return localStorage.getItem(SAVEDAT_KEY) || ""; }
+
+function loadAll(){
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch(e){ return {}; }
+}
+function saveAll(state){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  markSaved();
+}
+function getRec(id){
+  const all = loadAll();
+  const r = all[id] || { status: "new", lastAttempt: "", nextCallback: "", outcome: "", notes: "", updatedAt: "", entries: [], contacts: [] };
+  if (!r.entries)  r.entries  = [];
+  if (!r.contacts) r.contacts = [];
+  return r;
+}
+function setRec(id, rec){
+  const all = loadAll();
+  all[id] = rec;
+  saveAll(all);
+}
+function addEntry(id, entry){
+  const r = getRec(id);
+  r.entries = r.entries || [];
+  r.entries.unshift(Object.assign({ at: new Date().toISOString(), id: "e_" + Math.random().toString(36).slice(2,9) }, entry));
+  r.updatedAt = new Date().toISOString();
+  setRec(id, r);
+}
+function deleteEntry(id, entryId){
+  const r = getRec(id);
+  r.entries = (r.entries||[]).filter(e => e.id !== entryId);
+  r.updatedAt = new Date().toISOString();
+  setRec(id, r);
+}
+function addContact(id, contact){
+  const r = getRec(id);
+  r.contacts = r.contacts || [];
+  r.contacts.unshift(Object.assign({ at: new Date().toISOString(), id: "c_" + Math.random().toString(36).slice(2,9) }, contact));
+  r.updatedAt = new Date().toISOString();
+  setRec(id, r);
+}
+function deleteContact(id, contactId){
+  const r = getRec(id);
+  r.contacts = (r.contacts||[]).filter(c => c.id !== contactId);
+  r.updatedAt = new Date().toISOString();
+  setRec(id, r);
+}
+var SENDER_KEY = "firstcall_sender_name_v1";
+function getSenderName(){ try { return localStorage.getItem(SENDER_KEY) || ""; } catch(e){ return ""; } }
+function setSenderName(v){ try { localStorage.setItem(SENDER_KEY, v||""); } catch(e){} }
+function firstName(name){
+  var n = String(name||"").trim().replace(/[_#~*]/g,"").trim();
+  var tok = n.split(/\s+/)[0] || "";
+  // skip if the "name" is just a number/gibberish
+  if (!tok || /^\d+$/.test(tok)) return "there";
+  return tok;
+}
+function waText(name){
+  var who = getSenderName().trim();
+  var sender = who || "the team at FirstCall";
+  return "Hi " + firstName(name) + ", this is " + sender + ". I tried calling about the enquiry you submitted with us, but couldn't get through — looks like your phone screens unknown numbers, so I'm reaching you here instead. When's a good time for a quick call today or tomorrow?";
+}
+function waLink(p, name){
+  var num = encodeURIComponent(String(p||"").replace(/[^\d+]/g,"").replace(/^\+/,""));
+  var base = "https://wa.me/" + num;
+  return (name !== undefined) ? (base + "?text=" + encodeURIComponent(waText(name))) : base;
+}
+function telLink(p){ return "tel:" + encodeURIComponent(String(p||"").replace(/\s/g,"")); }
+function mailLink(e){ return "mailto:" + encodeURIComponent(e||"") + "?subject=" + encodeURIComponent("Following up on your enquiry"); }
+
+function loadDeleted(){
+  try { return JSON.parse(localStorage.getItem(DELETED_KEY)) || {}; }
+  catch(e){ return {}; }
+}
+function saveDeleted(state){
+  localStorage.setItem(DELETED_KEY, JSON.stringify(state));
+  markSaved();
+}
+function isDeleted(id){ return !!loadDeleted()[id]; }
+function setDeleted(id, deleted, reason){
+  const all = loadDeleted();
+  if (deleted) { all[id] = { reason: reason || "", at: new Date().toISOString() }; }
+  else { delete all[id]; }
+  saveDeleted(all);
+}
+
+function escapeHtml(s){ return String(s||"").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(s){ if(!s) return "—"; try { const d = new Date(s); if(isNaN(d)) return s; return d.toLocaleString([], {dateStyle:"medium", timeStyle:"short"}); } catch(e){ return s; } }
+
+function priorityPill(p){ return `<span class="pill p-${p.toLowerCase()}">${p}</span>`; }
+function statusPill(st){ const s = STATUSES[st] || STATUSES.new; return `<span class="status-pill ${s.cls}">${s.label}</span>`; }
+
+function renderContacts(leadId, contacts){
+  if (!contacts.length) return `<div class="contacts-empty">No additional contacts yet. Click "+ Add contact" to capture a referred decision-maker (e.g., marketing head, finance, CXO).</div>`;
+  return contacts.map(c => {
+    const line = [c.role, c.company].filter(Boolean).map(escapeHtml).join(" · ");
+    const detailBits = [];
+    if (c.email)  detailBits.push(`✉ ${escapeHtml(c.email)}`);
+    if (c.phone)  detailBits.push(`📱 ${escapeHtml(c.phone)}`);
+    const actions = [];
+    if (c.phone) actions.push(`<a class="qa" href="${telLink(c.phone)}">📞 Call</a>`);
+    if (c.phone) actions.push(`<a class="qa wa" href="${waLink(c.phone, c.name)}" target="_blank" rel="noopener">💬 WhatsApp</a>`);
+    if (c.email) actions.push(`<a class="qa ml" href="${mailLink(c.email)}">✉️ Email</a>`);
+    if (c.phone) actions.push(`<button class="qa" data-copy="${escapeHtml(c.phone)}">Copy phone</button>`);
+    if (c.email) actions.push(`<button class="qa" data-copy="${escapeHtml(c.email)}">Copy email</button>`);
+    return `<div class="ct-item">
+      <button class="ct-del" data-del-contact="${leadId}|${c.id}" title="Remove this contact">✕</button>
+      <div><span class="ct-name">${escapeHtml(c.name || "(unnamed contact)")}</span>${line?` <span class="ct-role">— ${line}</span>`:""}</div>
+      ${detailBits.length?`<div class="ct-line">${detailBits.join(" · ")}</div>`:""}
+      ${c.notes?`<div class="ct-notes">${escapeHtml(c.notes)}</div>`:""}
+      <div class="ct-actions">${actions.join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+const ENTRY_LABELS = { note: "Note", call: "Call", email: "Email", meeting: "Meeting", custom: "Custom" };
+function renderEntries(leadId, entries){
+  if (!entries.length) return `<div class="timeline-empty">No entries yet. Click "+ Add entry" to log a call, email, meeting, or save a custom field.</div>`;
+  return entries.map(e => {
+    const label = ENTRY_LABELS[e.type] || "Note";
+    const keyHtml = e.type === "custom" && e.key
+      ? `<span class="tl-key">${escapeHtml(e.key)}:</span> `
+      : "";
+    return `<div class="tl-item">
+      <div class="tl-head">
+        <span class="tl-type t-${e.type}">${label}</span>
+        <span class="tl-when">${fmt(e.at)}</span>
+      </div>
+      <div class="tl-text">${keyHtml}${escapeHtml(e.text||"")}</div>
+      <button class="tl-del" data-del-entry="${leadId}|${e.id}" title="Delete this entry">✕</button>
+    </div>`;
+  }).join("");
+}
+
+function renderCard(lead){
+  const rec = getRec(lead.id);
+  const del = loadDeleted()[lead.id];
+  const linksHtml = lead.links.length
+    ? `<div class="links">↗ ${lead.links.map(([t,u])=>`<a href="${escapeHtml(safeUrl(u))}" target="_blank" rel="noopener">${escapeHtml(t)}</a>`).join(" · ")}</div>`
+    : `<div class="links" style="color:#888;">↗ No external profile located.</div>`;
+  const verifyClass = lead.verified === "verified" ? "color:#1d5b1d;font-weight:600;"
+                    : lead.verified === "unverified" ? "color:#8a6c00;"
+                    : "color:#7a1a1a;";
+  const deletedBanner = del
+    ? `<div class="note red" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+         <span><b>Deleted</b> ${fmt(del.at)}${del.reason?` · ${escapeHtml(del.reason)}`:""}</span>
+         <button data-restore="${lead.id}" style="font:inherit;font-size:12px;padding:3px 9px;border:1px solid #c98a8a;background:#fff;border-radius:5px;cursor:pointer;">Restore</button>
+       </div>`
+    : "";
+
+  return `
+  <article class="card ${lead.rankClass} ${del?"dimmed":""}" data-id="${lead.id}" data-status="${rec.status}" data-fit="${lead.fit?lead.fit.level:''}" data-deleted="${del?"1":"0"}">
+    ${deletedBanner}
+    <h2>${escapeHtml(lead.name)} <span class="rank">#${lead.rank} · ${escapeHtml(lead.priorityLabel)}</span></h2>
+    <div class="row">${priorityPill(lead.priority)} <span style="${verifyClass}">${escapeHtml(lead.verifyText)}</span>${qualityChip(lead)}${fitChip(lead)}</div>
+    ${researchLine(lead)}
+    <div class="meta"><b>Company:</b> ${escapeHtml(lead.company)} · <b>Industry:</b> ${escapeHtml(lead.industry)} · <b>City:</b> ${escapeHtml(lead.city)} · <b>Platform:</b> ${escapeHtml(lead.platform)}</div>
+    <div class="meta"><b>Mobile:</b> ${escapeHtml(lead.mobile)}${lead.work?` · <b>Work:</b> ${escapeHtml(lead.work)}`:""} · <b>Email:</b> ${escapeHtml(lead.email)} · <b>Submitted:</b> ${escapeHtml(lead.submitted)}</div>
+    ${extrasFlagged(lead)}
+    <div class="quick-actions">
+      ${lead.mobile ? `<a class="qa" href="tel:${encodeURIComponent(lead.mobile.replace(/\s/g,""))}">📞 Call</a>` : ""}
+      ${lead.mobile ? `<a class="qa wa" href="${waLink(lead.mobile, lead.name)}" target="_blank" rel="noopener" title="Opens WhatsApp with a screened-call message pre-filled">💬 WhatsApp</a>` : ""}
+      ${lead.email ? `<a class="qa ml" href="mailto:${encodeURIComponent(lead.email)}?subject=${encodeURIComponent("Following up on your enquiry")}">✉️ Email</a>` : ""}
+      ${lead.mobile ? `<button class="qa" data-copy="${escapeHtml(lead.mobile)}">Copy phone</button>` : ""}
+      ${lead.email ? `<button class="qa" data-copy="${escapeHtml(lead.email)}">Copy email</button>` : ""}
+    </div>
+    <div class="note ${lead.why.tone==="green"?"green":lead.why.tone==="red"?"red":""}">${lead.why.html}</div>
+    <div class="actions"><strong>Opening line:</strong> ${escapeHtml(lead.open)}</div>
+    ${linksHtml}
+    ${researchPanel(lead)}
+    ${extrasPanel(lead)}
+
+    <div class="tracker">
+      <div class="tracker-head">
+        <div>${statusPill(rec.status)}</div>
+        <div style="display:flex;gap:6px;">
+          <button data-edit="${lead.id}">Edit / log call</button>
+          <button data-delete="${lead.id}" style="color:#7a1a1a;border-color:#d9b3b3;">Delete</button>
+        </div>
+      </div>
+
+      <div class="confirm-bar" data-confirm="${lead.id}">
+        <div style="font-size:12.5px;color:#7a1a1a;margin-bottom:6px;"><b>Delete this lead?</b> Optional reason:</div>
+        <input type="text" name="reason" placeholder='e.g., "fake", "duplicate", "wrong number"'>
+        <div class="btns">
+          <button type="button" data-confirm-cancel="${lead.id}">Cancel</button>
+          <button type="button" data-confirm-delete="${lead.id}" class="danger">Delete</button>
+        </div>
+      </div>
+
+      <div class="contacts">
+        <div class="contacts-head">
+          <h3>Contacts at ${escapeHtml(lead.company)} (${(rec.contacts||[]).length})</h3>
+          <button data-add-contact="${lead.id}">+ Add contact</button>
+        </div>
+        <div class="contacts-list">
+          ${renderContacts(lead.id, rec.contacts||[])}
+        </div>
+        <form class="ct-add-form" data-add-contact-form="${lead.id}">
+          <input type="text" name="name" placeholder="Full name *" required>
+          <div class="row3">
+            <input type="text" name="role" placeholder='Role / Title (e.g., "Marketing Head")'>
+            <input type="text" name="company" placeholder="Company (leave blank to inherit)">
+          </div>
+          <div class="row3">
+            <input type="email" name="email" placeholder="Email">
+            <input type="text" name="phone" placeholder="Phone (with country code)">
+          </div>
+          <textarea name="notes" placeholder="Context — how this contact was referred, what to discuss…"></textarea>
+          <div class="btns">
+            <button type="button" data-add-contact-cancel="${lead.id}">Cancel</button>
+            <button type="submit" class="primary">Save contact</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-head">
+          <h3>Activity &amp; custom fields (${(rec.entries||[]).length})</h3>
+          <button data-add-entry="${lead.id}">+ Add entry</button>
+        </div>
+        <div class="timeline-list">
+          ${renderEntries(lead.id, rec.entries||[])}
+        </div>
+        <form class="tl-add-form" data-add-form="${lead.id}">
+          <div class="row2">
+            <select name="type">
+              <option value="note">Note</option>
+              <option value="call">Call</option>
+              <option value="email">Email</option>
+              <option value="meeting">Meeting</option>
+              <option value="custom">Custom field</option>
+            </select>
+            <input type="text" name="key" class="tl-key-input" placeholder='Field name (e.g., "Budget", "Decision date")'>
+          </div>
+          <textarea name="text" placeholder="What happened, what was said, or the value of the custom field…"></textarea>
+          <div class="btns">
+            <button type="button" data-add-cancel="${lead.id}">Cancel</button>
+            <button type="submit" class="primary">Add entry</button>
+          </div>
+        </form>
+      </div>
+      <div class="tracker-summary">
+        <span>Last attempt:</span><b>${fmt(rec.lastAttempt)}</b>
+        <span>Next callback:</span><b>${fmt(rec.nextCallback)}</b>
+        <span>Outcome:</span><b>${escapeHtml(rec.outcome) || "—"}</b>
+        <span>Notes:</span><b>${escapeHtml(rec.notes) || "—"}</b>
+      </div>
+      ${rec.updatedAt ? `<div class="log">Last updated ${fmt(rec.updatedAt)}</div>` : ""}
+
+      <form class="tracker-form" data-form="${lead.id}">
+        <div>
+          <label>Status</label>
+          <select name="status">
+            ${Object.entries(STATUSES).map(([k,v])=>`<option value="${k}" ${rec.status===k?"selected":""}>${v.label}</option>`).join("")}
+          </select>
+        </div>
+        <div class="grid2">
+          <div>
+            <label>Last attempt</label>
+            <input type="datetime-local" name="lastAttempt" value="${rec.lastAttempt||""}">
+          </div>
+          <div>
+            <label>Next callback</label>
+            <input type="datetime-local" name="nextCallback" value="${rec.nextCallback||""}">
+          </div>
+        </div>
+        <div>
+          <label>Outcome (e.g., budget confirmed ₹50k/mo, meeting set, not interested)</label>
+          <input type="text" name="outcome" value="${escapeHtml(rec.outcome)}">
+        </div>
+        <div>
+          <label>Notes (what happened on the call)</label>
+          <textarea name="notes" placeholder="Free-text notes…">${escapeHtml(rec.notes)}</textarea>
+        </div>
+        <div class="btns">
+          <button type="button" data-cancel="${lead.id}">Cancel</button>
+          <button type="submit" class="primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </article>`;
+}
+
+function renderSummary(){
+  const all = loadAll();
+  const del = loadDeleted();
+  const counts = Object.fromEntries(Object.keys(STATUSES).map(k=>[k,0]));
+  let deletedCount = 0;
+  LEADS.forEach(l => {
+    if (del[l.id]) { deletedCount++; return; }
+    const st = (all[l.id] && all[l.id].status) || "new";
+    counts[st] = (counts[st]||0) + 1;
+  });
+  const tile = (label,value) => `<div class="stat"><span>${label}</span><b>${value||0}</b></div>`;
+  document.getElementById("summary").innerHTML =
+      tile("Not contacted", counts.new)
+    + tile("Attempted",     counts.attempted)
+    + tile("Connected",     counts.connected)
+    + tile("Callback",      counts.callback)
+    + tile("Qualified",     counts.qualified)
+    + tile("Won",           counts.customer)
+    + tile("DQ",            counts.disqualified)
+    + tile("Skip",          counts.skip)
+    + tile("Deleted",       deletedCount);
+}
+
+function sortLeads(leads, mode){
+  const all = loadAll();
+  const arr = [...leads];
+  if (mode === "callback") {
+    arr.sort((a,b) => {
+      const ca = (all[a.id]||{}).nextCallback || "9999";
+      const cb = (all[b.id]||{}).nextCallback || "9999";
+      return ca.localeCompare(cb);
+    });
+  } else if (mode === "updated") {
+    arr.sort((a,b) => {
+      const ua = (all[a.id]||{}).updatedAt || "0";
+      const ub = (all[b.id]||{}).updatedAt || "0";
+      return ub.localeCompare(ua);
+    });
+  } else {
+    arr.sort((a,b)=>a.rank-b.rank);
+  }
+  return arr;
+}
+
+function render(){
+  const grid   = document.getElementById("grid");
+  applyIcpToLeads();
+  if (!LEADS.length){ grid.innerHTML = emptyStateHTML(); renderSummary(); return; }
+  const filter = document.getElementById("filterStatus").value;
+  const sort   = document.getElementById("sortBy").value;
+  const showDel= document.getElementById("showDeleted").checked;
+  const fitOnly= (document.getElementById("fitFilter")||{}).checked;
+  const leads  = sortLeads(LEADS, sort);
+  grid.innerHTML = leads.map(renderCard).join("");
+  grid.querySelectorAll(".card").forEach(c => {
+    const st       = c.getAttribute("data-status");
+    const deleted  = c.getAttribute("data-deleted") === "1";
+    let show = true;
+    if (deleted && !showDel) show = false;
+    if (filter !== "all" && st !== filter) show = false;
+    if (fitOnly && c.getAttribute("data-fit") !== "strong") show = false;
+    c.style.display = show ? "" : "none";
+  });
+  renderSummary();
+  attachHandlers();
+}
+
+function attachHandlers(){
+  document.querySelectorAll("[data-edit]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-edit");
+      const f = document.querySelector(`[data-form="${id}"]`);
+      f.classList.toggle("open");
+    };
+  });
+  document.querySelectorAll("[data-cancel]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-cancel");
+      document.querySelector(`[data-form="${id}"]`).classList.remove("open");
+    };
+  });
+  document.querySelectorAll("[data-delete]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-delete");
+      const card = btn.closest(".card");
+      const confirmBar = card.querySelector(`[data-confirm="${id}"]`);
+      if (confirmBar) confirmBar.classList.add("open");
+    };
+  });
+  document.querySelectorAll("[data-confirm-cancel]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-confirm-cancel");
+      const bar = document.querySelector(`[data-confirm="${id}"]`);
+      if (bar) bar.classList.remove("open");
+    };
+  });
+  document.querySelectorAll("[data-confirm-delete]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-confirm-delete");
+      const bar = document.querySelector(`[data-confirm="${id}"]`);
+      const reasonInput = bar ? bar.querySelector('input[name="reason"]') : null;
+      const reason = reasonInput ? reasonInput.value.trim() : "";
+      setDeleted(id, true, reason);
+      render();
+    };
+  });
+  document.querySelectorAll("[data-restore]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-restore");
+      setDeleted(id, false);
+      render();
+    };
+  });
+  document.querySelectorAll("form[data-form]").forEach(f => {
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const id = f.getAttribute("data-form");
+      const cur = getRec(id);
+      const fd = new FormData(f);
+      const rec = {
+        status: fd.get("status"),
+        lastAttempt: fd.get("lastAttempt"),
+        nextCallback: fd.get("nextCallback"),
+        outcome: fd.get("outcome"),
+        notes: fd.get("notes"),
+        entries: cur.entries || [],
+        contacts: cur.contacts || [],
+        updatedAt: new Date().toISOString()
+      };
+      setRec(id, rec);
+      render();
+    };
+  });
+
+  // Add-contact: open form
+  document.querySelectorAll("[data-add-contact]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-add-contact");
+      const f = document.querySelector(`[data-add-contact-form="${id}"]`);
+      f.classList.toggle("open");
+    };
+  });
+  document.querySelectorAll("[data-add-contact-cancel]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-add-contact-cancel");
+      document.querySelector(`[data-add-contact-form="${id}"]`).classList.remove("open");
+    };
+  });
+  document.querySelectorAll("form[data-add-contact-form]").forEach(f => {
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const id = f.getAttribute("data-add-contact-form");
+      const fd = new FormData(f);
+      const name = (fd.get("name")||"").toString().trim();
+      if (!name) { toast("Name is required", true); return; }
+      const contact = {
+        name,
+        role:    (fd.get("role")   ||"").toString().trim(),
+        company: (fd.get("company")||"").toString().trim(),
+        email:   (fd.get("email")  ||"").toString().trim(),
+        phone:   (fd.get("phone")  ||"").toString().trim(),
+        notes:   (fd.get("notes")  ||"").toString().trim()
+      };
+      addContact(id, contact);
+      render();
+      toast("Contact saved");
+    };
+  });
+  document.querySelectorAll("[data-del-contact]").forEach(btn => {
+    btn.onclick = () => {
+      const [leadId, contactId] = btn.getAttribute("data-del-contact").split("|");
+      deleteContact(leadId, contactId);
+      render();
+    };
+  });
+
+  // Quick-copy buttons
+  document.querySelectorAll("[data-copy]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.preventDefault();
+      const txt = btn.getAttribute("data-copy");
+      const ta = document.createElement("textarea");
+      ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); toast("Copied: " + txt); }
+      catch(e){ toast("Copy failed", true); }
+      ta.remove();
+    };
+  });
+
+  // Add-entry: open form
+  document.querySelectorAll("[data-add-entry]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-add-entry");
+      const f = document.querySelector(`[data-add-form="${id}"]`);
+      f.classList.toggle("open");
+      // sync key-input visibility with type select
+      const typeSel = f.querySelector('select[name="type"]');
+      const keyInp  = f.querySelector('input[name="key"]');
+      const sync = () => { keyInp.classList.toggle("show", typeSel.value === "custom"); };
+      sync();
+      typeSel.onchange = sync;
+    };
+  });
+  document.querySelectorAll("[data-add-cancel]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-add-cancel");
+      document.querySelector(`[data-add-form="${id}"]`).classList.remove("open");
+    };
+  });
+  document.querySelectorAll("form[data-add-form]").forEach(f => {
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const id = f.getAttribute("data-add-form");
+      const fd = new FormData(f);
+      const type = fd.get("type");
+      const key  = (fd.get("key")  || "").toString().trim();
+      const text = (fd.get("text") || "").toString().trim();
+      if (!text && !key) { toast("Add some text or a field name", true); return; }
+      addEntry(id, { type, key, text });
+      render();
+      toast("Entry added");
+    };
+  });
+
+  // Delete a single entry from the timeline
+  document.querySelectorAll("[data-del-entry]").forEach(btn => {
+    btn.onclick = () => {
+      const [leadId, entryId] = btn.getAttribute("data-del-entry").split("|");
+      deleteEntry(leadId, entryId);
+      render();
+    };
+  });
+}
+
+document.getElementById("filterStatus").addEventListener("change", render);
+document.getElementById("sortBy").addEventListener("change", render);
+document.getElementById("showDeleted").addEventListener("change", render);
+document.getElementById("fitFilter").addEventListener("change", render);
+
+(function(){
+  var el = document.getElementById("senderName");
+  if (!el) return;
+  el.value = getSenderName();
+  el.addEventListener("input", function(){ setSenderName(el.value); render(); });
+})();
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const all = loadAll();
+  const del = loadDeleted();
+  const rows = [["rank","priority","name","company","mobile","email","status","lastAttempt","nextCallback","outcome","notes","entries","contacts","updatedAt","deleted","deletedReason","deletedAt"]];
+  LEADS.forEach(l => {
+    const r = all[l.id] || {};
+    const d = del[l.id];
+    const entriesStr = (r.entries||[]).map(e => {
+      const head = `[${e.type}${e.key?` ${e.key}`:""} · ${e.at}]`;
+      return `${head} ${(e.text||"").replace(/\n/g," ")}`;
+    }).join(" || ");
+    const contactsStr = (r.contacts||[]).map(c => {
+      const parts = [c.name, c.role, c.email, c.phone, c.notes].filter(Boolean).map(x=>x.replace(/\n/g," "));
+      return parts.join(" · ");
+    }).join(" || ");
+    rows.push([l.rank, l.priority, l.name, l.company, l.mobile, l.email,
+      r.status||"new", r.lastAttempt||"", r.nextCallback||"", r.outcome||"", (r.notes||"").replace(/\n/g," / "), entriesStr, contactsStr, r.updatedAt||"",
+      d?"yes":"no", d?(d.reason||""):"", d?(d.at||""):""]);
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type: "text/csv"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `firstcall_lead_tracker_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+// Two-click reset confirmation (in-page, no native confirm())
+let _resetArmed = false, _resetTimer;
+document.getElementById("resetBtn").addEventListener("click", () => {
+  const btn = document.getElementById("resetBtn");
+  if (!_resetArmed) {
+    _resetArmed = true;
+    btn.textContent = "Click again to confirm";
+    btn.style.background = "#b03030";
+    btn.style.color = "#fff";
+    btn.style.borderColor = "#8a2222";
+    clearTimeout(_resetTimer);
+    _resetTimer = setTimeout(() => {
+      _resetArmed = false;
+      btn.textContent = "Reset";
+      btn.style.background = ""; btn.style.color = ""; btn.style.borderColor = "";
+    }, 4000);
+    return;
+  }
+  _resetArmed = false;
+  btn.textContent = "Reset";
+  btn.style.background = ""; btn.style.color = ""; btn.style.borderColor = "";
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(DELETED_KEY);
+  localStorage.removeItem(SAVEDAT_KEY);
+  document.getElementById("savedIndicator").textContent = "";
+  render();
+  toast("Tracker reset");
+});
+
+// --- Backup / Restore database ---
+document.getElementById("backupBtn").addEventListener("click", () => {
+  const payload = {
+    schema: "firstcall_tracker_v1",
+    exportedAt: new Date().toISOString(),
+    leads: loadAll(),
+    deleted: loadDeleted()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `firstcall_lead_tracker_backup_${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+});
+
+document.getElementById("restoreBtn").addEventListener("click", () => {
+  document.getElementById("restoreInput").click();
+});
+document.getElementById("restoreInput").addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const payload = JSON.parse(ev.target.result);
+      if (Array.isArray(payload)) {
+        // Enriched leads.json from `firstcall research|score` — merge by id.
+        const incoming = payload.filter(l => l && l.id);
+        const byId = {}; LEADS.forEach(l => { byId[l.id] = l; });
+        let added = 0, updated = 0;
+        incoming.forEach(l => {
+          const safe = sanitizeImportedLead(l);
+          const existing = byId[safe.id];
+          if (existing) { LEADS[LEADS.indexOf(existing)] = safe; updated++; }
+          else { LEADS.push(safe); byId[safe.id] = safe; added++; }
+        });
+        rankAll(LEADS); saveLeads(LEADS); updateSubhead(); render();
+        e.target.value = "";
+        const withR = incoming.some(l => l.research) ? " with research" : "";
+        toast(`Loaded ${added} lead(s)${updated?`, updated ${updated}`:""}${withR}.`);
+        return;
+      }
+      if (payload && !Array.isArray(payload) && (Array.isArray(payload.targetIndustries) || Array.isArray(payload.goodSignals))) {
+        // icp.json from `firstcall icp` — load as the ICP (data-only, no executable fields)
+        saveIcp({ sell:String(payload.sell||"").slice(0,300), targetIndustries:coerceIcpList(payload.targetIndustries), goodSignals:coerceIcpList(payload.goodSignals), antiSignals:coerceIcpList(payload.antiSignals), source:String(payload.source||"import").slice(0,200), updatedAt:new Date().toISOString() });
+        e.target.value = ""; applyIcpToLeads(); saveLeads(LEADS); render();
+        toast("ICP loaded — fit chips updated.");
+        return;
+      }
+      if (!payload || payload.schema !== "firstcall_tracker_v1") {
+        toast("This file isn't a FirstCall backup — need a tracker backup or a leads.json from the CLI.", true);
+        return;
+      }
+      // Always merge; backup wins on conflicts. (Use Reset first if you want a clean slate.)
+      const curLeads = loadAll();
+      const curDel   = loadDeleted();
+      const newLeads = Object.assign({}, curLeads, payload.leads || {});
+      const newDel   = Object.assign({}, curDel,   payload.deleted || {});
+      saveAll(newLeads);
+      saveDeleted(newDel);
+      e.target.value = "";
+      render();
+      const n = Object.keys(payload.leads||{}).length, d = Object.keys(payload.deleted||{}).length;
+      toast(`Restored ${n} record(s), ${d} deletion(s).`);
+    } catch(err) {
+      toast("Couldn't read backup file: " + err.message, true);
+    }
+  };
+  reader.readAsText(file);
+});
+
+// Initial saved-indicator
+(function initSavedIndicator(){
+  const t = lastSavedAt();
+  if (t) document.getElementById("savedIndicator").textContent = "✓ Saved " + new Date(t).toLocaleString();
+})();
+
+// ---- FirstCall: subhead, import, sample, waitlist wiring ----
+function updateSubhead(){
+  var el=document.getElementById("subhead"); if(!el) return;
+  if (LEADS.length){
+    var a=LEADS.filter(function(l){return l.priority==="A";}).length;
+    var b=LEADS.filter(function(l){return l.priority==="B";}).length;
+    el.textContent = LEADS.length+" leads loaded · "+a+" A-grade, "+b+" B-grade · click-to-call & WhatsApp ready. Nothing leaves your browser.";
+  } else {
+    el.textContent = "Know which Meta leads are worth calling — load your Facebook / Instagram lead-gen CSV and it’s scored A–F in your browser. Nothing is uploaded.";
+  }
+}
+function applyLeads(arr, msg){ LEADS=arr; rankAll(LEADS); applyIcpToLeads(); saveLeads(LEADS); updateSubhead(); render(); if (msg) toast(msg); }
+
+document.getElementById("importBtn").addEventListener("click", function(){ document.getElementById("importInput").click(); });
+document.getElementById("importInput").addEventListener("change", function(e){
+  var file = e.target.files && e.target.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    try {
+      var text = decodeBytes(ev.target.result);
+      var res = importFromText(text);
+      e.target.value = "";
+      if (!res.added && !res.updated){ toast("No leads found in that CSV — is it a Meta lead export?", true); return; }
+      applyLeads(LEADS, "Imported "+res.added+" new lead(s)"+(res.updated?(", refreshed "+res.updated):"")+" · scored A–F");
+    } catch(err){ toast("Couldn't read CSV: "+err.message, true); e.target.value=""; }
+  };
+  reader.readAsArrayBuffer(file);
+});
+document.getElementById("sampleBtn").addEventListener("click", function(){
+  applyLeads(JSON.parse(JSON.stringify(SAMPLE_LEADS)), "Loaded 10 sample leads");
+});
+
+(function(){
+  var pill=document.getElementById("waitlistPill"), modal=document.getElementById("waitlistModal");
+  var frame=document.getElementById("waitlistFrame"), closeBtn=document.getElementById("waitlistClose"), link=document.getElementById("waitlistLink");
+  if (link) link.href = WAITLIST_FORM_URL;
+  function openM(){ if (frame && !frame.getAttribute("src")) frame.setAttribute("src", WAITLIST_FORM_URL); if (modal) modal.classList.add("open"); if (pill) pill.style.display="none"; }
+  function closeM(){ if (modal) modal.classList.remove("open"); if (pill) pill.style.display=""; }
+  if (pill) pill.addEventListener("click", openM);
+  if (closeBtn) closeBtn.addEventListener("click", closeM);
+  if (modal) modal.addEventListener("click", function(e){ if (e.target===modal) closeM(); });
+  document.addEventListener("keydown", function(e){ if (e.key==="Escape") closeM(); });
+})();
+
+(function(){
+  var m=document.getElementById("icpModal"), btn=document.getElementById("icpBtn");
+  function fill(){ var icp=loadIcp()||{}; document.getElementById("icpSell").value=icp.sell||""; document.getElementById("icpTargets").value=(icp.targetIndustries||[]).join(", "); document.getElementById("icpGood").value=(icp.goodSignals||[]).join(", "); document.getElementById("icpAnti").value=(icp.antiSignals||[]).join(", "); }
+  function openM(){ fill(); m.classList.add("open"); }
+  function closeM(){ m.classList.remove("open"); }
+  if (btn) btn.addEventListener("click", openM);
+  document.getElementById("icpClose").addEventListener("click", closeM);
+  m.addEventListener("click", function(e){ if (e.target===m) closeM(); });
+  document.addEventListener("keydown", function(e){ if (e.key==="Escape") closeM(); });
+  document.getElementById("icpSave").addEventListener("click", function(){
+    saveIcp({ sell:document.getElementById("icpSell").value.trim(), targetIndustries:parseList(document.getElementById("icpTargets").value), goodSignals:parseList(document.getElementById("icpGood").value), antiSignals:parseList(document.getElementById("icpAnti").value), source:"manual", updatedAt:new Date().toISOString() });
+    closeM(); applyIcpToLeads(); saveLeads(LEADS); render(); toast("ICP saved — fit chips updated");
+  });
+  document.getElementById("icpClear").addEventListener("click", function(){
+    localStorage.removeItem(ICP_KEY); closeM(); applyIcpToLeads(); saveLeads(LEADS); render(); toast("ICP cleared");
+  });
+})();
+updateSubhead();
+render();
+</script>
+</body>
+</html>

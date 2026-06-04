@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# Test / tooling artifacts
+.pytest_cache/
+.playwright-mcp/
+
+# Generated lead output (may contain real lead data — never commit)
+/leads.json
+/enriched_demo.json
+/evil_leads.json
+*.leads.json
+/icp.json
+*.icp.json
+
+# Local research cache lives in ~/.firstcall/ (outside the repo)
+
+# Internal process docs — not shipped to the public DIY repo
+/SPEC.md
+/PLAN.md
+/docs/
